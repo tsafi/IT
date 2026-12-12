@@ -1,40 +1,327 @@
-
 <!DOCTYPE html>
 <html>
 	<head>
 		<meta http-equiv="Content-type" content="text/html;charset=UTF-8">
 		<meta name="viewport" content="width=device-width, initial-scale=1">
-		<meta name="description" content="Customizable fullscreen live Bitcoin price ticker. Realtime Bitcoin exchange rates are available in multiple currencies including USD, EUR, GBP, JPY, and KRW.">
+		<meta name="description" content="Customizable fullscreen live crypto price ticker.">
 		<meta name="apple-mobile-web-app-capable" content="yes">
 		<meta name="mobile-web-app-capable" content="yes">
-		
+
 		<script src="jquery.min.js"></script>
 		<script src="jquery-ui.min.js"></script>
 		<link rel="stylesheet" href="odometer-theme-minimal.css">
 		<script>window.odometerOptions = {auto: false}</script>
 		<script src="odometer.min.js"></script>
-		<script type="text/javascript">
-			var rst;
-			function sf() {
-				$("#symbolSpacer").width($("#symbolDigit").width());
 
-				var cf = parseInt(document.getElementById("p").style.fontSize);
-				var fs = Math.floor($(window).width()/s.width()*cf*.985*size/100);
-				var fs2 = Math.floor($(window).height()/s.height()*cf*1.2*size/100);
-				fs = Math.max(Math.min(fs, fs2), 1);
-				if (Math.abs(fs - cf) >= 2) {
-					p.css({fontSize: fs});
+		<style>
+			@media (prefers-color-scheme: dark) {
+				body {
+					background-color: #000;
 				}
 			}
 
+			html, body {
+				margin: 0;
+				padding: 0;
+				width: 100vw;
+				height: 100dvh;
+				overflow: hidden;
+				font-family: 'Nunito', 'Trebuchet MS', sans-serif;
+			}
+
+			.odometer-digit, .odometer-formatting-mark {
+				margin: 0 -0.01em;
+			}
+			.odometer-formatting-mark {
+				vertical-align: baseline;
+				position: relative;
+			}
+
+			#p {
+				--shift-x: 0px;
+				--shift-y: 0px;
+				text-align: center;
+				position: absolute;
+				top: 50%;
+				left: 50%;
+				transform: translate(calc(-50% + var(--shift-x)), calc(-50% + var(--shift-y)));
+				white-space: nowrap;
+				font-size: 100px;
+				transition: transform 2s ease-in-out;
+			}
+
+			#controls .material-icons {
+				font-size: inherit;
+				vertical-align: middle;
+				cursor: pointer;
+				opacity: .85;
+				padding: 6px;
+			}
+
+			#curSelect {
+				--shift-x: 0px;
+				--shift-y: 0px;
+				position: fixed;
+				left: 0;
+				bottom: 0;
+				padding: 15px 20px;
+				display: flex;
+				align-items: center;
+				gap: 16px;
+				transform: translate3d(var(--shift-x), var(--shift-y), 0);
+				transition: transform 2s ease-in-out;
+			}
+
+			#coinLogo {
+				width: 80px;
+				height: 80px;
+				object-fit: contain;
+				flex-shrink: 0;
+				transform: translateZ(0);
+			}
+
+			#profittxt {
+				font-size: 36px;
+				font-weight: 700;
+				line-height: 1.1;
+				white-space: nowrap;
+				transition: color 0.4s ease;
+				transform: translateZ(0);
+			}
+
+			#netStatus {
+				font-size: 14px;
+				opacity: 0.75;
+				margin-top: 4px;
+				min-height: 16px;
+			}
+
+			#settings {
+				position: fixed;
+				z-index: 10;
+				width: 100%;
+				max-width: 440px;
+				height: 100dvh;
+				padding: 14px;
+				box-sizing: border-box;
+				top: 0;
+				left: 0;
+				right: 0;
+				margin: 0 auto;
+				border: 1px solid #000;
+				background-color: #dcdcdc;
+				color: #000;
+				font-size: 16px;
+				display: none;
+				overflow-y: auto;
+			}
+
+			#settings p {
+				margin: 8px 0;
+			}
+			#settings button {
+				font-family: inherit;
+				font-size: 16px;
+				font-weight: bold;
+				padding: 6px 12px;
+				cursor: pointer;
+				margin-right: 6px;
+				margin-bottom: 4px;
+			}
+			#settings input {
+				vertical-align: middle;
+			}
+			#settings h3 {
+				margin-top: 18px;
+				margin-bottom: 8px;
+				border-bottom: 1px solid rgba(0, 0, 0, 0.15);
+				padding-bottom: 4px;
+			}
+
+			.coin-config-row {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 8px;
+				margin-bottom: 8px;
+				font-size: 14px;
+			}
+			.coin-config-row label {
+				display: flex;
+				align-items: center;
+				gap: 6px;
+				min-width: 105px;
+				font-weight: 600;
+			}
+			.coin-config-row input[type="number"] {
+				width: 135px;
+				padding: 4px 6px;
+				font-size: 14px;
+			}
+		</style>
+
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+		<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@200;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+		<link href="https://fonts.googleapis.com/css2?family=Source+Serif+Pro:wght@200;300;400;600;700;900&display=swap" rel="stylesheet">
+		<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@200;300;400;500;600;700;800&display=swap" rel="stylesheet">
+		<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
+		<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+		<link href="https://fonts.googleapis.com/css2?family=Mali:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
+		<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@300;400;700&display=swap" rel="stylesheet">
+		<link href="https://fonts.googleapis.com/css2?family=Mulish:wght@200;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+		<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+	</head>
+
+	<body>
+		<div id="p">
+			<div id="s">
+				<span class="odometer odometer-auto-theme">
+					<div class="odometer-inside">
+						<span class="odometer-digit">
+							<span id="symbolSpacer" class="odometer-digit-spacer">8</span>
+							<span id="symbolDigit" class="odometer-digit-inner" style="left:initial">
+								<span class="odometer-ribbon">
+									<span class="odometer-ribbon-inner">
+										<span class="odometer-value">$</span>
+									</span>
+								</span>
+							</span>
+						</span>
+					</div>
+				</span><span id="t">0</span><span id="runeDecimals" style="display:none;"></span>
+			</div>
+		</div>
+
+		<div id="controls" style="position: fixed; right: 0; bottom: 0; padding: 10px; font-size: 48px; z-index: 5;">
+			<span class="material-icons" style="font-size: .9em" onclick="$('#settings').toggle(0)"></span>
+			<span class="material-icons enter-fs"
+			      onclick="if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen(); else if (document.documentElement.webkitRequestFullscreen) document.documentElement.webkitRequestFullscreen();">
+				
+			</span>
+			<span class="material-icons exit-fs"
+			      onclick="if (document.exitFullscreen) document.exitFullscreen(); else if (document.webkitExitFullscreen) document.webkitExitFullscreen();">
+				
+			</span>
+		</div>
+
+		<div id="settings">
+			<form onsubmit="return false">
+				<div style="position: absolute; top: 0; right: 0; cursor: pointer; padding: 10px" onclick="$('#settings').hide(0)">
+					<span class="material-icons" style="font-size: 26px"></span>
+				</div>
+				<h2 style="margin: 0">Preferences</h2>
+
+				<h3>Actions & Display Guard</h3>
+				<p>
+					<button type="button" onclick="np()">Refresh Now</button>
+					<button type="button" onclick="requestWakeLock()">Keep Screen Awake</button>
+				</p>
+				<p><label>Burn-in shift (subtle): <input id="burnInShiftInput" type="checkbox" oninput="setPref('burnInShift', burnInShift = this.checked); applyBurnInShift();"></label></p>
+
+				<h3>Colors</h3>
+				<p><label>Text color: <input id="textColorInput" type="color" oninput="setPref('textColor', document.body.style.color = window.textColor = this.value); updateControlsLuminance();"></label></p>
+				<p><label>Background color: <input id="bgColorInput" type="color" oninput="setPref('bgColor', document.body.style.backgroundColor = window.bgColor = this.value); updateControlsLuminance();"></label></p>
+
+				<h3>Visual Effects</h3>
+				<p><label>Animation: <input id="animationInput" type="checkbox" oninput="setAnimation(this.checked); setPref('animation', this.checked);"></label></p>
+				<p><label>Color animation: <input id="colorAnimationInput" type="checkbox" oninput="setPref('colorAnimation', colorAnimation = this.checked);"></label></p>
+
+				<h3>Price</h3>
+				<p><label>Show cents<small> (decimals)</small>: <input id="showCentsInput" type="checkbox" oninput="setPref('showCents', showCents = this.checked); renderPrice();"></label></p>
+
+				<h3>Coins & Base Prices</h3>
+				<div id="coinsConfigContainer"></div>
+				<p>
+					<button type="button" onclick="saveCoinOverrides()">Apply Coins</button>
+					<button type="button" onclick="resetCoinOverrides()">Reset to config.json</button>
+				</p>
+
+				<h3>Text</h3>
+				<p>
+					Size: <input id="sizeInput" type="range" min="1" max="150" step="1" style="width: 200px" oninput="setPref('size', window.size = this.value); $('#sizeVal').text(this.value); sf();">
+					<span id="sizeVal"></span>%
+				</p>
+				<p>
+					Font weight: <input id="fontWeightInput" type="range" min="200" max="900" step="100" style="width: 120px"
+					                    oninput="p.css({fontWeight: this.value}); $('#fontWeightVal').text(fontWeights[this.value]); setPref('fontWeight', this.value);">
+					<span id="fontWeightVal"></span>
+				</p>
+				<p>
+					<div style="display:inline-block; vertical-align: top;">Font:</div>
+					<div style="display:inline-block" id="fontInputContainer"></div>
+				</p>
+
+				<p style="margin-top: 24px">
+					<button type="button" onclick="$('#settings').hide(0)">Done</button>
+					<button type="button" onclick="if (confirm('Are you sure you want to revert all custom settings?')) {localStorage.removeItem('settings'); localStorage.removeItem('coinOverrides'); location.reload();}">Reset All</button>
+				</p>
+				<br><br>
+			</form>
+		</div>
+
+		<div id="curSelect">
+			<img id="coinLogo" src="" width="80" height="80" alt="" style="display:none;" />
+			<div id="profit">
+				<div id="profittxt"></div>
+				<div id="netStatus"></div>
+			</div>
+		</div>
+
+		<script type="text/javascript">
+			var FALLBACK_CONFIG = {
+				pollIntervalMs: 10000,
+				ticksPerCoin: 3,
+				coins: [
+					{ symbol: "BTCUSDT", label: "BTC", basePrice: 1, logo: "", fallbackLogo: "", enabled: true }
+				]
+			};
+
+			function getPref(key) {
+				return JSON.parse(localStorage.getItem('settings') || '{}')[key];
+			}
 			function setPref(key, val) {
 				var settings = JSON.parse(localStorage.getItem('settings') || '{}');
 				settings[key] = val;
 				localStorage.setItem('settings', JSON.stringify(settings));
 			}
-			function getPref(key) {
-				return JSON.parse(localStorage.getItem('settings') || '{}')[key];
+			function defaultIfNull(val, def) {
+				return val == null ? def : val;
 			}
+
+			var prefersDark = Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+			var textColor = getPref('textColor') || (prefersDark ? '#bbbbbb' : '#000000');
+			var bgColor = getPref('bgColor') || (prefersDark ? '#000000' : '#bbbbbb');
+			var initialAnimation = defaultIfNull(getPref('animation'), true);
+			var colorAnimation = defaultIfNull(getPref('colorAnimation'), true);
+			var burnInShift = defaultIfNull(getPref('burnInShift'), true);
+			var size = getPref('size') || 100;
+			var initialFontWeight = getPref('fontWeight') || '500';
+			var initialFont = getPref('font') || 'Nunito';
+			var showCents = defaultIfNull(getPref('showCents'), true);
+
+			var p = $("#p");
+			var s = $("#s");
+			var profitEl = $("#profittxt");
+			var netStatusEl = $("#netStatus");
+			var runeDecimalsEl = $("#runeDecimals");
+			var activeConfig = FALLBACK_CONFIG;
+			var activeCoins = [];
+			var coinIndex = 0;
+			var lastRenderedCoinKey = null;
+			var ticksShownForCurrentCoin = 0;
+			var price = 0;
+			var percentage = 0;
+			var pollTimer = null;
+			var colorResetTimer = null;
+			var lastAppliedFormat = null;
+			var wakeLockSentinel = null;
+			var shiftIndex = 0;
+
+			var odometer = new Odometer({
+				el: document.getElementById('t'),
+				value: 0,
+				format: '(dddddddddd.dd)',
+			});
 
 			function setAnimation(on) {
 				if (on) {
@@ -46,30 +333,19 @@
 				}
 			}
 
-			function defaultIfNull(val, def) {
-				return val == null ? def : val;
+			function sf() {
+				$("#symbolSpacer").width($("#symbolDigit").width());
+
+				var vw = window.innerWidth || $(window).width();
+				var vh = window.innerHeight || $(window).height();
+				var scaleFactor = (parseFloat(size) || 100) / 100;
+
+				var byWidth = (vw * 0.92) / 4.6;
+				var byHeight = vh * 0.52;
+				var targetFs = Math.max(Math.min(byWidth, byHeight) * scaleFactor, 18);
+
+				p.css({ fontSize: Math.round(targetFs) + "px" });
 			}
-            var currency = "BTCUSDT";
-
-			var price = parseFloat("00000.00");
-			var symbols = {"eur":"\u20ac","gbp":"\u00a3","jpy":"\u00a5","krw":"\u20a9","try":"\u20ba","usd":"$"};
-
-			var prefersDark = Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-			var textColor = getPref('textColor') || (prefersDark ? '#bbbbbb' : '#000000');
-			var bgColor = getPref('bgColor') || (prefersDark ? '#000000' : '#bbbbbb');
-			var initialAnimation = defaultIfNull(getPref('animation'), true);
-			var colorAnimation =  defaultIfNull(getPref('colorAnimation'), true);
-			var size = getPref('size') || 100;
-			var initialFontWeight = getPref('fontWeight') || '500';
-			var initialFont = getPref('font') || 'Nunito';
-			var showCents = defaultIfNull(getPref('showCents'), true) && ['krw', 'jpy', 'try'].indexOf(currency) === -1;
-            var percentage;
-			$(function() {
-				$(document.body).css({color: textColor, backgroundColor: bgColor});
-				setAnimation(initialAnimation);
-				p.css({fontWeight: initialFontWeight, fontFamily: "'" + initialFont + "', sans-serif"});
-                
-			});
 
 			function getOdoPrice() {
 				return Math.round(showCents ? price * 100 : price);
@@ -77,378 +353,303 @@
 			function getOdoFormat() {
 				return showCents ? '(dddddddddd.dd)' : '(dddddddddd)';
 			}
-            var count = 0;
-			function np() {
-			///	console.log(currency)
-				$.get("https://api.binance.com/api/v1/ticker/24hr?symbol=" + currency)
-				.done(function (data) {
-                    //if(percentage<0){$("#profittxt").css({color:"#ff0000"})}else{ $("#profittxt").css({color:"#0ba30b"})}
-                    
-					var oldprice = price; var lastPrice = 
-					price = parseFloat(data.lastPrice); 
-                    
-                    if(currency == "BTCUSDT"){
-                      percentage =((data.lastPrice-25854.82)/25854.82);
-                    $("#profittxt").text("BTC : "+ ( percentage *100).toFixed(2)+"%");
-                        
-                    }else if(currency == "ETHUSDT"){
-                     percentage =((data.lastPrice-1886.1)/1886.1);
-                    $("#profittxt").text("ETH/ADI : "+ ( percentage *100).toFixed(2)+"%");
-                      // console.log(currency+ " WHAT currency");     
-                    }else if(currency == "SOLUSDT"){
-                    
-                     percentage =((data.lastPrice-75.11)/75.11);
-                    $("#profittxt").text("SOL : "+ ( percentage *100).toFixed(2)+"%");
-                     
-                    }else if(currency == "AVAXUSDT"){
-                     percentage =((data.lastPrice-13.65)/13.65);
-                    $("#profittxt").text("AVAX : "+ ( percentage *100).toFixed(2)+"%");
-                     
-                    }else if(currency == "RUNEUSDT"){
-                     percentage =((data.lastPrice-3.2085)/3.2085);
-                    $("#profittxt").text("RUNE : "+ ( percentage *100).toFixed(2)+"%");
-                       //console.log(currency+ " WHAT currency");     
-                    }
-                    else if(currency == "RENDERUSDT"){
-                     percentage =((data.lastPrice-1.7692)/1.7692);
-                    $("#profittxt").text("RENDER : "+ ( percentage *100).toFixed(2)+"%");
-                       //console.log(currency+ " WHAT currency");     
-                    }
-					odometer.options.format = getOdoFormat();
-					$("#t").html(getOdoPrice());
+			function renderPrice() {
+				var coin = getCurrentCoin();
+				var isRune = coin && coin.symbol === "RUNEUSDT";
 
-                   
+				if (isRune && showCents) {
+					var centsPart = Number(price).toFixed(2).split(".")[1] || "00";
+					runeDecimalsEl.text("." + centsPart).show();
+					odometer.options.format = '(dddddddddd)';
+					lastAppliedFormat = '(dddddddddd)';
+					var intVal = Math.floor(Number(price) || 0);
+					if (odometer && typeof odometer.update === 'function') {
+						odometer.update(intVal);
+					} else {
+						$("#t").html(intVal);
+					}
+					return;
+				}
 
-                      
-                        //console.log(profit)
-                   
-					if (colorAnimation) {
-                        if(percentage<0){$("#profittxt").css({color:"#ff0000",'font-family':"Open+Sans"})}else{ $("#profittxt").css({color:"#0ba30b",'font-family':"JetBrains"})}
-						if (price > oldprice) {
-							p.css({color: "#178817"});
-						} else if (price < oldprice) {
-							p.css({color: "#CC171B"});
-						}
-					}
-					p.animate({color: textColor}, 2000);
-				})
-				.always(function() {
-					setTimeout(np, 9910);
-					count = count + 1;
-					//console.log(count)
-					if(count==3 && currency=="BTCUSDT"){
-                        
-						count=0;
-						//console.log(count + "swap btc isfirst");
-						currency = "ETHUSDT";
-				 var divElement = document.getElementById("curSelect");
-                // Get the img element within the div
-                  var imgElement = divElement.querySelector("img");
-              
-                
-                // Check if the img element exists
-				if (imgElement) {
-				
-				    setTimeout(() => {
-					divElement.removeChild(imgElement);
-                    
-					var newETHImgElement = document.createElement("img");
-					newETHImgElement.src = "eth.png";
-					newETHImgElement.width = "80";
-                    newETHImgElement.height = "80";
-                    newETHImgElement.alt = "ETH";
-					divElement.appendChild(newETHImgElement);}, "10000");//DEALY THE SWAP IMG
-                         }    
-					}else if(count==3 && currency=="ETHUSDT"){
-						count=0;
-						//console.log(count + "swap SOL");
-						currency = "SOLUSDT";
-				 var divElement = document.getElementById("curSelect");
-                // Get the img element within the div
-                  var imgElement = divElement.querySelector("img");
-                // Check if the img element exists
-				if (imgElement) {
-				
-				   setTimeout(() => {
-					divElement.removeChild(imgElement);
-					var newSOLImgElement = document.createElement("img");
-					newSOLImgElement.src = "sol.png";
-					newSOLImgElement.width = "80";
-                    newSOLImgElement.height = "80";
-                    newSOLImgElement.alt = "SOL";
-					divElement.appendChild(newSOLImgElement);}, "10000");//DEALY THE SWAP IMG
-                         }    
-					}else if(count==3 && currency=="SOLUSDT"){
-						count=0;
-						//console.log(count + "swap AVAX");
-						currency = "AVAXUSDT";
-				 var divElement = document.getElementById("curSelect");
-                // Get the img element within the div
-                  var imgElement = divElement.querySelector("img");
-                // Check if the img element exists
-				if (imgElement) {
-				
-				   setTimeout(() => {
-					divElement.removeChild(imgElement);
-					var newAVAXImgElement = document.createElement("img");
-					newAVAXImgElement.src = "avax.png";
-					newAVAXImgElement.width = "80";
-                    newAVAXImgElement.height ="80";
-                    newAVAXImgElement.alt = "AVAX";
-					divElement.appendChild(newAVAXImgElement);}, "10000");//DEALY THE SWAP IMG
-                         }    
-					}else if(count==3 && currency=="AVAXUSDT"){
-						count=0;
-						//console.log(count + "swap AVAX");
-						currency = "RUNEUSDT";
-				 var divElement = document.getElementById("curSelect");
-                // Get the img element within the div
-                  var imgElement = divElement.querySelector("img");
-                // Check if the img element exists
-				if (imgElement) {
-				
-				   setTimeout(() => {
-					divElement.removeChild(imgElement);
-					var newRUNEImgElement = document.createElement("img");
-					newRUNEImgElement.src = "rune.png";
-					newRUNEImgElement.width = "80";
-                    newRUNEImgElement.height = "80";
-                    newRUNEImgElement.alt = "RUNE";
-					divElement.appendChild(newRUNEImgElement);}, "10000");//DEALY THE SWAP IMG
-                        }    
-					}else if(count==3 && currency=="RUNEUSDT"){
-						count=0;
-						//console.log(count + "swap AVAX");
-						currency = "RENDERUSDT";
-				 var divElement = document.getElementById("curSelect");
-                // Get the img element within the div
-                  var imgElement = divElement.querySelector("img");
-                // Check if the img element exists
-				if (imgElement) {
-				
-				   setTimeout(() => {
-					divElement.removeChild(imgElement);
-					var newRUNEImgElement = document.createElement("img");
-					newRUNEImgElement.src = "render.png";
-					newRUNEImgElement.width = "80";
-                    newRUNEImgElement.height = "80";
-                    newRUNEImgElement.alt = "RENDER";
-					divElement.appendChild(newRUNEImgElement);}, "10000");//DEALY THE SWAP IMG
-                        }    
-					}else if(count==3 && currency=="RENDERUSDT"){
-						count=0;
-						//console.log(count + "swap RUNE");
-						currency = "BTCUSDT";
-				 var divElement = document.getElementById("curSelect");
-                // Get the img element within the div
-                  var imgElement = divElement.querySelector("img");
-                // Check if the img element exists
-				if (imgElement) {
-				
-				   setTimeout(() => {
-					divElement.removeChild(imgElement);
-					var newBTCImgElement = document.createElement("img");
-					newBTCImgElement.src = "bitcoin-btc-logo.png";
-					newBTCImgElement.width = "80";
-                    newBTCImgElement.height = "80";
-                    newBTCImgElement.alt = "BTC";
-					divElement.appendChild(newBTCImgElement);}, "10000");//DEALY THE SWAP IMG
-                         }    
-					}
-					
-				});///end alweys function
-			}///end function np
-		</script>
-		<style>
-			@media (prefers-color-scheme: dark) {
-				body {
-					background-color: #000;
+				runeDecimalsEl.hide().text("");
+				var nextFormat = getOdoFormat();
+				if (nextFormat !== lastAppliedFormat) {
+					odometer.options.format = nextFormat;
+					lastAppliedFormat = nextFormat;
+				}
+				var nextVal = getOdoPrice();
+				if (odometer && typeof odometer.update === 'function') {
+					odometer.update(nextVal);
+				} else {
+					$("#t").html(nextVal);
 				}
 			}
 
-			.odometer-digit, .odometer-formatting-mark {
-				margin: 0 -0.01em;
-			}
-			.odometer-formatting-mark {
-				vertical-align: middle;
-				position: relative;
-				top: -.042em;
-			}
-
-			#controls .material-icons {
-				font-size: inherit;
-				vertical-align: middle;
-				cursor: pointer;
-				opacity: .8;
-			}
-
-			#settings {
-				position: fixed;
-				z-index: 10;
-				width: 100%;
-				max-width: 400px;
-				height: 100vh;
-				padding: 10px;
-				box-sizing: border-box;
-				top: 0;
-				left: 0;
-				right: 0;
-				margin: 0 auto;
-				border: 1px solid #000;
-				background-color: #ccc;
-				color: #000;
-				font-size: 16px;
-				display: none;
-				overflow-y: auto;
+			function flashPriceColor(newColor) {
+				if (!colorAnimation) {
+					p.css({ transition: "none", color: textColor });
+					return;
+				}
+				if (colorResetTimer) {
+					clearTimeout(colorResetTimer);
+				}
+				p.css({
+					transition: "color 0.25s ease",
+					color: newColor
+				});
+				colorResetTimer = setTimeout(function() {
+					p.css({
+						transition: "color 1.2s ease",
+						color: textColor
+					});
+				}, 600);
 			}
 
-			#settings p {
-				margin: 6px 0;
+			function applyBurnInShift() {
+				var offsets = [
+					[0, 0],
+					[3, -2],
+					[-3, 2],
+					[2, 3],
+					[-2, -3]
+				];
+				if (!burnInShift) {
+					document.getElementById("p").style.setProperty("--shift-x", "0px");
+					document.getElementById("p").style.setProperty("--shift-y", "0px");
+					document.getElementById("curSelect").style.setProperty("--shift-x", "0px");
+					document.getElementById("curSelect").style.setProperty("--shift-y", "0px");
+					return;
+				}
+				shiftIndex = (shiftIndex + 1) % offsets.length;
+				var pair = offsets[shiftIndex];
+				document.getElementById("p").style.setProperty("--shift-x", pair[0] + "px");
+				document.getElementById("p").style.setProperty("--shift-y", pair[1] + "px");
+				document.getElementById("curSelect").style.setProperty("--shift-x", (-pair[0]) + "px");
+				document.getElementById("curSelect").style.setProperty("--shift-y", (-pair[1]) + "px");
 			}
-			#settings button {
-				font-family: inherit;
-				font-size: 18px;
-				font-weight: bold;
+
+			function requestWakeLock() {
+				if (!("wakeLock" in navigator) || document.visibilityState !== "visible") return;
+				navigator.wakeLock.request("screen").then(function(sentinel) {
+					wakeLockSentinel = sentinel;
+				}).catch(function() {});
 			}
-			#settings input {
-				vertical-align: middle;
+
+			function getCurrentCoin() {
+				return activeCoins[coinIndex] || FALLBACK_CONFIG.coins[0];
 			}
-			#settings h3 {
-				margin-top: 18px;
-				margin-bottom: 8px;
-			}
-		</style>
-		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-		<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@200;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-		<link href="https://fonts.googleapis.com/css2?family=Source+Serif+Pro:wght@200;300;400;600;700;900&display=swap" rel="stylesheet">
-		<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@200;300;400;500;600;700;800&display=swap" rel="stylesheet">
-		<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
-		<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-		<link href="https://fonts.googleapis.com/css2?family=Mali:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
-		<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@300;400;700&display=swap" rel="stylesheet">
-		<link href="https://fonts.googleapis.com/css2?family=Mulish:wght@200;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-		<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
-	
-	</head>
-	<body style="margin:0; font-family:'Nunito', 'Trebuchet MS', sans-serif; overflow:hidden; width: 100vw; height: 100vh;">
-		<div id="p" style="text-align:center; position:absolute; top:50%; left:50%; transform: translate(-50%, -50%); white-space:nowrap; font-size:100px"><div id="s">
-			<span class="odometer odometer-auto-theme">
-				<div class="odometer-inside"><span class="odometer-digit"><span id="symbolSpacer" class="odometer-digit-spacer">8</span><span id="symbolDigit" class="odometer-digit-inner" style="left:initial"><span class="odometer-ribbon"><span class="odometer-ribbon-inner"><span class="odometer-value">$</span></span></span></span></span></div>
-			</span><span id="t">0</span>
-		</div></div>
-		<div id="controls" style="position: fixed; right: 0; bottom: 0; padding: 10px; font-size: 48px;">
-			<span class="material-icons" style="font-size: .9em" onclick="$('#settings').toggle(0)">&#xe8b8;</span>
-			<span class="material-icons enter-fs" 
-			      onclick="if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen(); else if (document.documentElement.webkitRequestFullscreen) document.documentElement.webkitRequestFullscreen();">
-				&#xe5d0;
-			</span><span class="material-icons exit-fs" 
-			             onclick="if (document.exitFullscreen) document.exitFullscreen(); else if (document.webkitExitFullscreen) document.webkitExitFullscreen();">
-				&#xe5d1;
-			</span>
-		</div>
-		<div id="settings"><form onsubmit="return false">
-			<div style="position: absolute; top: 0; right: 0; cursor: pointer; padding: 10px" onclick="$('#settings').hide(0)">
-				<span class="material-icons" style="font-size: 26px">&#xe5cd;</span>
-			</div>
-			<h2 style="margin: 0">Preferences</h2>
-			<h3>Colors</h3>
-			<p><label>Text color: <input id="textColorInput" type="color" oninput="setPref('textColor', document.body.style.color = window.textColor = this.value)"></label></p>
-			<p><label>Background color: <input id="bgColorInput" type="color" oninput="setPref('bgColor', document.body.style.backgroundColor = window.bgColor = this.value)"></label></p>
-			<h3>Visual Effects</h3>
-			<p><label>Animation: <input id="animationInput" type="checkbox" oninput="setAnimation(this.checked); setPref('animation', this.checked);"></label></p>
-			<p><label>Color animation: <input id="colorAnimationInput" type="checkbox" oninput="setPref('colorAnimation', colorAnimation = this.checked);"></label></p>
-			<h3>Price</h3>
-			<p><label>Show cents<small> (decimals)</small>: <input id="showCentsInput" type="checkbox" oninput="setPref('showCents', showCents = this.checked)"></label></p>
-			<h3>Text</h3>
-			<p>
-				Size: <input id="sizeInput" type="range" min="1" max="110" step="1" style="width: 200px" oninput="setPref('size', window.size = this.value); $('#sizeVal').text(this.value);">
-				<span id="sizeVal"></span>%
-			</p>
-			<p>
-				Font weight: <input id="fontWeightInput" type="range" min="200" max="900" step="100" style="width: 120px" 
-				                    oninput="p.css({fontWeight: this.value}); $('#fontWeightVal').text(fontWeights[this.value]); setPref('fontWeight', this.value)">
-				<span id="fontWeightVal"></span>
-			</p>
-			<p>
-				<div style="display:inline-block; vertical-align: top;">Font:</div>
-				<div style="display:inline-block" id="fontInputContainer"></div>
-			</p>
-			<p style="margin-top: 24px">
-				<button onclick="$('#settings').hide(0)">Done</button>
-				<button onclick="if (confirm('Are you sure you want to revert all custom settings?')) {localStorage.removeItem('settings'); location.reload();}">Reset</button>
-			</p>
-			<br><br>
-			<script>
-				var fontWeights = {
-					'200': 'Extra Light',
-					'300': 'Light',
-					'400': 'Normal',
-					'500': 'Medium',
-					'600': 'Semi Bold',
-					'700': 'Bold',
-					'800': 'Extra Bold',
-					'900': 'Black',
+
+			function applyCoinVisuals(coin, force) {
+				var coinKey = (coin.symbol || "") + "|" + (coin.label || "") + "|" + (coin.logo || "") + "|" + (coin.fallbackLogo || "");
+				if (!force && coinKey === lastRenderedCoinKey) {
+					return;
+				}
+				lastRenderedCoinKey = coinKey;
+
+				var logoEl = document.getElementById("coinLogo");
+				var primarySrc = coin.logo || "";
+				var fallbackSrc = coin.fallbackLogo || "";
+
+				logoEl.onload = function() {
+					logoEl.style.display = "";
+				};
+				logoEl.onerror = function() {
+					if (fallbackSrc && logoEl.getAttribute("src") !== fallbackSrc) {
+						logoEl.src = fallbackSrc;
+					} else {
+						logoEl.style.display = "none";
+					}
 				};
 
-				['Nunito', 'Mulish', 'Open Sans', 'JetBrains Mono', 'IBM Plex Serif', 'Source Serif Pro', 'Mali', 'Kalam'].forEach(function (font) {
-					var fontInput = $('<input name="fontInput" type="radio">')
-						.val(font)
-						.on('input', function(e) {
-							var font = e.target.value;
-							setPref('font', font);
-							p.css({fontFamily: "'" + font + "', sans-serif"});
-						});
-					var fontLabel = $('<label>')
-						.css({fontFamily: font})
-						.append(fontInput)
-						.append(font + ' ($432.10)');
-					$("#fontInputContainer").append(fontLabel).append($('<br>'));
+				if (primarySrc) {
+					if (logoEl.getAttribute("src") !== primarySrc) {
+						logoEl.style.display = "";
+						logoEl.src = primarySrc;
+					} else if (logoEl.complete && logoEl.naturalWidth > 0) {
+						logoEl.style.display = "";
+					}
+				} else if (fallbackSrc) {
+					logoEl.style.display = "";
+					logoEl.src = fallbackSrc;
+				} else {
+					logoEl.removeAttribute("src");
+					logoEl.style.display = "none";
+				}
+
+				logoEl.alt = coin.label || coin.symbol;
+				if (profitEl.text() !== (coin.label || coin.symbol)) {
+					profitEl.text(coin.label || coin.symbol);
+				}
+			}
+
+			function applyOverrides(baseCfg, forceVisuals) {
+				var overrides = JSON.parse(localStorage.getItem('coinOverrides') || '{}');
+				var mergedCoins = baseCfg.coins.map(function(coin) {
+					var ov = overrides[coin.symbol] || {};
+					return {
+						symbol: coin.symbol,
+						label: coin.label || coin.symbol,
+						basePrice: typeof ov.basePrice === 'number' && ov.basePrice > 0 ? ov.basePrice : coin.basePrice,
+						logo: coin.logo || "",
+						fallbackLogo: coin.fallbackLogo || "",
+						enabled: typeof ov.enabled === 'boolean' ? ov.enabled : (coin.enabled !== false)
+					};
 				});
+				activeCoins = mergedCoins.filter(function(c) { return c.enabled; });
+				if (!activeCoins.length) {
+					activeCoins = [mergedCoins[0] || FALLBACK_CONFIG.coins[0]];
+				}
+				if (coinIndex >= activeCoins.length) {
+					coinIndex = 0;
+				}
+				ticksShownForCurrentCoin = 0;
+				renderCoinsForm(mergedCoins);
+				applyCoinVisuals(getCurrentCoin(), Boolean(forceVisuals));
+			}
 
-				$("[name=fontInput]");
+			function renderCoinsForm(coinsList) {
+				var container = $("#coinsConfigContainer").empty();
+				coinsList.forEach(function(coin) {
+					var row = $('<div class="coin-config-row"></div>');
+					var leftLabel = $('<label></label>');
+					var cb = $('<input type="checkbox" class="coin-enabled-input">')
+						.attr('data-symbol', coin.symbol)
+						.prop('checked', coin.enabled);
+					leftLabel.append(cb).append($('<span></span>').text(coin.label));
 
-				$("#textColorInput").val(textColor);
-				$("#bgColorInput").val(bgColor);
-				$("#animationInput").prop("checked", initialAnimation);
-				$("#colorAnimationInput").prop("checked", colorAnimation);
-				$("#showCentsInput").prop("checked", showCents);
-				$("#sizeInput").val(size); $("#sizeVal").text(size);
-				$("#fontWeightInput").val(initialFontWeight); $("#fontWeightVal").text(fontWeights[initialFontWeight]);
-				$("[name=fontInput]").val([initialFont]);
-			</script>
-		</form></div>
-		<div id="curSelect" style="position: fixed; left: 0; bottom: 0; padding: 15px;">
-			<img src="https://cryptologos.cc/logos/bitcoin-btc-logo.png" width="80" height="80" alt="W3docs" />
-            <div id="profit" style="position: fixed; left: 120px; bottom: 20px; padding: 15px;font-size: 36px"><div id="profittxt" 3.78%</div>
-			<script>
-				//(function() {
-					//for (cur in symbols) {
-					//	var option = $("<option>").val(cur).text(cur.toUpperCase() + " - " + symbols[cur]);
-					//	$("#curSelect select").append(option);
-					//	$("#curSelect").append($("<a>").attr("href", cur).text(cur.toUpperCase()).css({fontSize:0, visibility:'hidden'}));
-					//}
-					//$("#curSelect select")
-					//	.val(currency)
-					//	.on('change', function(e) {
-					//		window.location.href = e.target.value;
-						//});
-				//})();
-			</script>
-		</div>
-		<script type="text/javascript">
-			var odometer = new Odometer({
-				el: document.getElementById('t'),
-				value: getOdoPrice(),
-				format: getOdoFormat(),
-			});
-			
-			var p = $("#p");
-			var s = $("#s");
-			sf();
-			setInterval(sf, 150);
-			
-			setTimeout(np, 5010);
+					var priceInput = $('<input type="number" step="any" class="coin-base-input">')
+						.attr('data-symbol', coin.symbol)
+						.val(coin.basePrice);
 
+					row.append(leftLabel).append(priceInput);
+					container.append(row);
+				});
+			}
+
+			function scheduleNextPoll(delayMs) {
+				if (pollTimer) {
+					clearTimeout(pollTimer);
+				}
+				pollTimer = setTimeout(np, delayMs);
+			}
+
+			function saveCoinOverrides() {
+				var overrides = {};
+				$(".coin-base-input").each(function() {
+					var sym = $(this).attr('data-symbol');
+					var val = parseFloat($(this).val());
+					var enabled = $('.coin-enabled-input[data-symbol="' + sym + '"]').prop('checked');
+					overrides[sym] = {
+						basePrice: !isNaN(val) && val > 0 ? val : undefined,
+						enabled: enabled
+					};
+				});
+				localStorage.setItem('coinOverrides', JSON.stringify(overrides));
+				coinIndex = 0;
+				applyOverrides(activeConfig, true);
+				np();
+			}
+
+			function resetCoinOverrides() {
+				localStorage.removeItem('coinOverrides');
+				coinIndex = 0;
+				applyOverrides(activeConfig, true);
+				np();
+			}
+
+			function fetchTickerWithTimeout(symbol, timeoutMs) {
+				var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+				var timer = controller ? setTimeout(function() { controller.abort(); }, timeoutMs) : null;
+				var url = "https://api.binance.com/api/v1/ticker/24hr?symbol=" + encodeURIComponent(symbol);
+
+				return fetch(url, { cache: "no-store", signal: controller ? controller.signal : undefined })
+					.then(function(res) {
+						if (!res.ok) throw new Error("HTTP " + res.status);
+						return res.json();
+					})
+					.finally(function() {
+						if (timer) clearTimeout(timer);
+					});
+			}
+
+			function np() {
+				if (pollTimer) {
+					clearTimeout(pollTimer);
+				}
+
+				var coin = getCurrentCoin();
+				applyCoinVisuals(coin, false);
+
+				fetchTickerWithTimeout(coin.symbol, 7000)
+					.then(function(data) {
+						netStatusEl.text("");
+						var oldprice = price;
+						var parsedPrice = parseFloat(data.lastPrice);
+						if (isNaN(parsedPrice)) return;
+						price = parsedPrice;
+
+						var nextProfitText;
+						if (coin.basePrice && coin.basePrice > 0) {
+							percentage = ((price - coin.basePrice) / coin.basePrice) * 100;
+							var sign = percentage >= 0 ? "+" : "";
+							nextProfitText = coin.label + " : " + sign + percentage.toFixed(2) + "%";
+						} else {
+							nextProfitText = coin.label;
+						}
+						if (profitEl.text() !== nextProfitText) {
+							profitEl.text(nextProfitText);
+						}
+
+						renderPrice();
+
+						if (colorAnimation) {
+							profitEl.css({
+								color: percentage < 0 ? "#ff2b2b" : "#12b812"
+							});
+							if (oldprice > 0) {
+								if (price > oldprice) {
+									flashPriceColor("#178817");
+								} else if (price < oldprice) {
+									flashPriceColor("#CC171B");
+								}
+							}
+						} else {
+							p.css({ transition: "none", color: textColor });
+						}
+					})
+					.catch(function() {
+						netStatusEl.text("Retry pending...");
+					})
+					.finally(function() {
+						ticksShownForCurrentCoin += 1;
+						var ticksNeeded = activeConfig.ticksPerCoin || 3;
+						if (ticksShownForCurrentCoin >= ticksNeeded) {
+							ticksShownForCurrentCoin = 0;
+							coinIndex = (coinIndex + 1) % activeCoins.length;
+							applyBurnInShift();
+						}
+						scheduleNextPoll(activeConfig.pollIntervalMs || 10000);
+					});
+			}
+
+			function luminance(hex) {
+				var result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+				return result ? 0.2126 * parseInt(result[1], 16) + 0.7152 * parseInt(result[2], 16) + 0.0722 * parseInt(result[3], 16) : 0;
+			}
+
+			function updateControlsLuminance() {
+				var currentBg = window.bgColor || bgColor;
+				$("#controls").css({ color: luminance(currentBg) > 110 ? '#000' : '#fff' });
+			}
+
+			var hideControlsTimeout;
+			var ctas = $("#controls");
+			function activateControls() {
+				if (hideControlsTimeout) clearTimeout(hideControlsTimeout);
+				hideControlsTimeout = setTimeout(function() { ctas.hide(0); }, 3500);
+				updateControlsLuminance();
+				ctas.show(0);
+			}
 
 			function onFullscreenChange() {
 				if (document.fullscreenElement || document.webkitFullscreenElement) {
@@ -458,39 +659,84 @@
 					$(".exit-fs").hide(0);
 					$(".enter-fs").show(0);
 				}
+				setTimeout(sf, 100);
 			}
-			onFullscreenChange();
-			document.addEventListener('fullscreenchange', onFullscreenChange);
-			document.addEventListener('webkitfullscreenchange', onFullscreenChange);
+
+			var fontWeights = {
+				'200': 'Extra Light', '300': 'Light', '400': 'Normal', '500': 'Medium',
+				'600': 'Semi Bold', '700': 'Bold', '800': 'Extra Bold', '900': 'Black'
+			};
 
 			$(function() {
-				if (!document.documentElement.requestFullscreen && !document.documentElement.webkitRequestFullscreen)
+				$(document.body).css({ color: textColor, backgroundColor: bgColor });
+				setAnimation(initialAnimation);
+				p.css({ fontWeight: initialFontWeight, fontFamily: "'" + initialFont + "', sans-serif" });
+
+				['Nunito', 'Mulish', 'Open Sans', 'JetBrains Mono', 'IBM Plex Serif', 'Source Serif Pro', 'Mali', 'Kalam'].forEach(function(font) {
+					var fontInput = $('<input name="fontInput" type="radio">')
+						.val(font)
+						.on('input', function(e) {
+							var selectedFont = e.target.value;
+							setPref('font', selectedFont);
+							p.css({ fontFamily: "'" + selectedFont + "', sans-serif" });
+						});
+					var fontLabel = $('<label>')
+						.css({ fontFamily: font })
+						.append(fontInput)
+						.append(font + ' ($432.10)');
+					$("#fontInputContainer").append(fontLabel).append($('<br>'));
+				});
+
+				$("#textColorInput").val(textColor);
+				$("#bgColorInput").val(bgColor);
+				$("#animationInput").prop("checked", initialAnimation);
+				$("#colorAnimationInput").prop("checked", colorAnimation);
+				$("#burnInShiftInput").prop("checked", burnInShift);
+				$("#showCentsInput").prop("checked", showCents);
+				$("#sizeInput").val(size); $("#sizeVal").text(size);
+				$("#fontWeightInput").val(initialFontWeight); $("#fontWeightVal").text(fontWeights[initialFontWeight]);
+				$("[name=fontInput]").val([initialFont]);
+
+				if (!document.documentElement.requestFullscreen && !document.documentElement.webkitRequestFullscreen) {
 					$('.enter-fs').hide(0);
-			});
-
-
-			var hideControlsTimeout;
-			var ctas = $("#controls");
-             ///var ctas = $("#controls, #curSelect");will make it fade
-			function luminance(hex) {
-				var result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-				return result ? 0.2126*parseInt(result[1], 16) + 0.7152*parseInt(result[2], 16) + 0.0722*parseInt(result[3], 16) : 0;
-			}
-
-			function activateControls() {
-				if (hideControlsTimeout) {
-					clearTimeout(hideControlsTimeout);
 				}
-				hideControlsTimeout = setTimeout(function() {ctas.hide(0);}, 3500);
-				$("#controls").css({color: luminance(bgColor) > 110 ? '#000' : '#fff'});
-				ctas.show(0);
-			}
-			activateControls();
+				onFullscreenChange();
+				document.addEventListener('fullscreenchange', onFullscreenChange);
+				document.addEventListener('webkitfullscreenchange', onFullscreenChange);
 
-			document.body.addEventListener('click', activateControls);
-			document.body.addEventListener('mousemove', activateControls);
-			document.body.addEventListener('touchmove', activateControls);
+				document.addEventListener('visibilitychange', function() {
+					if (document.visibilityState === "visible") {
+						requestWakeLock();
+						np();
+					}
+				});
+
+				window.addEventListener('resize', sf);
+				window.addEventListener('orientationchange', function() { setTimeout(sf, 150); });
+				sf();
+				applyBurnInShift();
+				requestWakeLock();
+
+				activateControls();
+				document.body.addEventListener('click', activateControls);
+				document.body.addEventListener('mousemove', activateControls);
+				document.body.addEventListener('touchmove', activateControls);
+
+				fetch("config.json", { cache: "no-store" })
+					.then(function(res) { return res.ok ? res.json() : Promise.reject(); })
+					.then(function(cfg) {
+						activeConfig = Object.assign({}, FALLBACK_CONFIG, cfg, {
+							coins: Array.isArray(cfg.coins) && cfg.coins.length ? cfg.coins : FALLBACK_CONFIG.coins
+						});
+					})
+					.catch(function() {
+						activeConfig = FALLBACK_CONFIG;
+					})
+					.finally(function() {
+						applyOverrides(activeConfig, true);
+						np();
+					});
+			});
 		</script>
 	</body>
-	<!-- Copyright BitcoinDisplay.com -->
 </html>

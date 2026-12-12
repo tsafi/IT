@@ -1,0 +1,54 @@
+{
+  "pollIntervalMs": 10000,
+  "ticksPerCoin": 3,
+  "coins": [
+    {
+      "symbol": "BTCUSDT",
+      "label": "BTC",
+      "basePrice": 25854.82,
+      "logo": "https://cryptologos.cc/logos/bitcoin-btc-logo.png",
+      "fallbackLogo": "bitcoin-btc-logo.png",
+      "enabled": true
+    },
+    {
+      "symbol": "ETHUSDT",
+      "label": "ETH/ADI",
+      "basePrice": 1886.1,
+      "logo": "https://cryptologos.cc/logos/ethereum-eth-logo.png",
+      "fallbackLogo": "eth.png",
+      "enabled": true
+    },
+    {
+      "symbol": "SOLUSDT",
+      "label": "SOL",
+      "basePrice": 75.11,
+      "logo": "https://cryptologos.cc/logos/solana-sol-logo.png",
+      "fallbackLogo": "sol.png",
+      "enabled": true
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "label": "AVAX",
+      "basePrice": 13.65,
+      "logo": "https://cryptologos.cc/logos/avalanche-avax-logo.png",
+      "fallbackLogo": "avax.png",
+      "enabled": true
+    },
+    {
+      "symbol": "RUNEUSDT",
+      "label": "RUNE",
+      "basePrice": 3.2085,
+      "logo": "https://cryptologos.cc/logos/thorchain-rune-logo.png",
+      "fallbackLogo": "rune.png",
+      "enabled": true
+    },
+    {
+      "symbol": "RENDERUSDT",
+      "label": "RENDER",
+      "basePrice": 1.7692,
+      "logo": "https://coin-images.coingecko.com/coins/images/11636/large/rndr.png",
+      "fallbackLogo": "render.png",
+      "enabled": true
+    }
+  ]
+}
