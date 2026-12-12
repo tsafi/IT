@@ -1,5 +1,5 @@
 {
-  "pollIntervalMs": 10000,
+  "pollIntervalMs": 8000,
   "ticksPerCoin": 3,
   "coins": [
     {
@@ -45,7 +45,7 @@
     {
       "symbol": "RENDERUSDT",
       "label": "RENDER",
-      "basePrice": 1.7692,
+      "basePrice": 1.7202,
       "logo": "https://coin-images.coingecko.com/coins/images/11636/large/rndr.png",
       "fallbackLogo": "render.png",
       "enabled": true
