@@ -37,6 +37,13 @@
 				position: relative;
 			}
 
+			#dollarSign {
+				font-size: 0.8em;
+				line-height: 1;
+				vertical-align: 0.05em;
+				margin-right: 0.04em;
+			}
+
 			#p {
 				--shift-x: 0px;
 				--shift-y: 0px;
@@ -175,20 +182,7 @@
 	<body>
 		<div id="p">
 			<div id="s">
-				<span class="odometer odometer-auto-theme">
-					<div class="odometer-inside">
-						<span class="odometer-digit">
-							<span id="symbolSpacer" class="odometer-digit-spacer">8</span>
-							<span id="symbolDigit" class="odometer-digit-inner" style="left:initial">
-								<span class="odometer-ribbon">
-									<span class="odometer-ribbon-inner">
-										<span class="odometer-value">$</span>
-									</span>
-								</span>
-							</span>
-						</span>
-					</div>
-				</span><span id="t">0</span><span id="runeDecimals" style="display:none;"></span>
+				<span id="dollarSign">$</span><span id="runePrefix" style="display:none;">0</span><span id="t">0</span><span id="runeDecimals" style="display:none;"></span>
 			</div>
 		</div>
 
@@ -301,8 +295,10 @@
 
 			var p = $("#p");
 			var s = $("#s");
+			var tEl = $("#t");
 			var profitEl = $("#profittxt");
 			var netStatusEl = $("#netStatus");
+			var runePrefixEl = $("#runePrefix");
 			var runeDecimalsEl = $("#runeDecimals");
 			var activeConfig = FALLBACK_CONFIG;
 			var activeCoins = [];
@@ -334,8 +330,6 @@
 			}
 
 			function sf() {
-				$("#symbolSpacer").width($("#symbolDigit").width());
-
 				var vw = window.innerWidth || $(window).width();
 				var vh = window.innerHeight || $(window).height();
 				var scaleFactor = (parseFloat(size) || 100) / 100;
@@ -356,21 +350,35 @@
 			function renderPrice() {
 				var coin = getCurrentCoin();
 				var isRune = coin && coin.symbol === "RUNEUSDT";
+				var numPrice = Number(price) || 0;
 
 				if (isRune && showCents) {
-					var centsPart = Number(price).toFixed(2).split(".")[1] || "00";
+					var fixedStr = numPrice.toFixed(2);
+					var parts = fixedStr.split(".");
+					var intPart = parseInt(parts[0], 10) || 0;
+					var centsPart = parts[1] || "00";
+
 					runeDecimalsEl.text("." + centsPart).show();
 					odometer.options.format = '(dddddddddd)';
 					lastAppliedFormat = '(dddddddddd)';
-					var intVal = Math.floor(Number(price) || 0);
-					if (odometer && typeof odometer.update === 'function') {
-						odometer.update(intVal);
+
+					if (intPart === 0) {
+						runePrefixEl.text("0").show();
+						tEl.hide();
 					} else {
-						$("#t").html(intVal);
+						runePrefixEl.hide().text("");
+						tEl.show();
+						if (odometer && typeof odometer.update === 'function') {
+							odometer.update(intPart);
+						} else {
+							$("#t").html(intPart);
+						}
 					}
 					return;
 				}
 
+				tEl.show();
+				runePrefixEl.hide().text("");
 				runeDecimalsEl.hide().text("");
 				var nextFormat = getOdoFormat();
 				if (nextFormat !== lastAppliedFormat) {
