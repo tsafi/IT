@@ -57,6 +57,78 @@
 				transition: transform 2s ease-in-out;
 			}
 
+			#blockBreakersSlide {
+				--shift-x: 0px;
+				--shift-y: 0px;
+				display: none;
+				position: fixed;
+				inset: 0;
+				width: 100vw;
+				height: 100dvh;
+				z-index: 2;
+				flex-direction: column;
+				align-items: center;
+				justify-content: center;
+				gap: 10px;
+				padding: 16px 24px;
+				box-sizing: border-box;
+				transform: translate3d(var(--shift-x), var(--shift-y), 0);
+				transition: transform 2s ease-in-out;
+			}
+
+			.bb-reward-box {
+				text-align: center;
+			}
+
+			.bb-reward-label {
+				font-size: clamp(14px, 1.6vw, 20px);
+				opacity: 0.72;
+				letter-spacing: 0.06em;
+				font-weight: 700;
+			}
+
+			.bb-reward-val {
+				font-size: clamp(36px, 4.8vw, 72px);
+				font-weight: 900;
+				color: #f7931a;
+				line-height: 1.05;
+				text-shadow: 0 0 24px rgba(247, 147, 26, 0.28);
+			}
+
+			#sceneCanvas {
+				width: min(94vw, 980px);
+				height: clamp(220px, 40vh, 390px);
+				display: block;
+			}
+
+			.bb-best-diff-line {
+				display: inline-flex;
+				align-items: baseline;
+				gap: 10px;
+				font-size: clamp(20px, 2.4vw, 34px);
+				font-weight: 700;
+			}
+
+			.bb-best-diff-caption {
+				opacity: 0.78;
+				font-weight: 600;
+			}
+
+			.bb-best-diff-val {
+				font-weight: 900;
+				color: #fbbf24;
+			}
+
+			.bb-attempts-line {
+				font-size: clamp(20px, 2.5vw, 38px);
+				font-weight: 700;
+				text-align: center;
+			}
+
+			.bb-attempts-num {
+				font-weight: 900;
+			}
+
 			#controls .material-icons {
 				font-size: inherit;
 				vertical-align: middle;
@@ -75,6 +147,7 @@
 				display: flex;
 				align-items: center;
 				gap: 16px;
+				z-index: 3;
 				transform: translate3d(var(--shift-x), var(--shift-y), 0);
 				transition: transform 2s ease-in-out;
 			}
@@ -94,6 +167,17 @@
 				white-space: nowrap;
 				transition: color 0.4s ease;
 				transform: translateZ(0);
+			}
+
+			#slideTimer {
+				font-size: 24px;
+				font-weight: 700;
+				opacity: 0.65;
+				margin-left: 8px;
+				white-space: nowrap;
+				align-self: flex-end;
+				padding-bottom: 3px;
+				font-variant-numeric: tabular-nums;
 			}
 
 			#netStatus {
@@ -186,6 +270,24 @@
 			</div>
 		</div>
 
+		<div id="blockBreakersSlide">
+			<div class="bb-reward-box">
+				<div id="bbRewardLabel" class="bb-reward-label">BLOCK REWARD (3.125 BTC)</div>
+				<div id="bbRewardUsd" class="bb-reward-val">$285,000</div>
+			</div>
+
+			<canvas id="sceneCanvas"></canvas>
+
+			<div class="bb-best-diff-line">
+				<span class="bb-best-diff-caption">Best Difficulty:</span>
+				<span id="bbBestDiffVal" class="bb-best-diff-val">13.34 M</span>
+			</div>
+
+			<div class="bb-attempts-line">
+				Total Shares: <span id="bbSharesCount" class="bb-attempts-num">14,876</span>
+			</div>
+		</div>
+
 		<div id="controls" style="position: fixed; right: 0; bottom: 0; padding: 10px; font-size: 48px; z-index: 5;">
 			<span class="material-icons" style="font-size: .9em" onclick="$('#settings').toggle(0)"></span>
 			<span class="material-icons enter-fs"
@@ -211,6 +313,13 @@
 					<button type="button" onclick="requestWakeLock()">Keep Screen Awake</button>
 				</p>
 				<p><label>Burn-in shift (subtle): <input id="burnInShiftInput" type="checkbox" oninput="setPref('burnInShift', burnInShift = this.checked); applyBurnInShift();"></label></p>
+
+				<h3>Slides</h3>
+				<p><label>Block Breakers slide: <input id="blockBreakersEnabledInput" type="checkbox" oninput="setPref('blockBreakersEnabled', blockBreakersEnabled = this.checked);"></label></p>
+				<p>
+					Block Breakers ticks: <input id="blockBreakersTicksInput" type="number" min="1" max="20" step="1" style="width: 70px"
+					                            oninput="var v = Math.max(1, parseInt(this.value, 10) || 2); blockBreakersTicks = v; setPref('blockBreakersTicks', v); updateSlideTimerDisplay();">
+				</p>
 
 				<h3>Colors</h3>
 				<p><label>Text color: <input id="textColorInput" type="color" oninput="setPref('textColor', document.body.style.color = window.textColor = this.value); updateControlsLuminance();"></label></p>
@@ -256,17 +365,24 @@
 		<div id="curSelect">
 			<img id="coinLogo" src="" width="80" height="80" alt="" style="display:none;" />
 			<div id="profit">
-				<div id="profittxt"></div>
+				<div style="display: flex; align-items: baseline;">
+					<div id="profittxt"></div>
+					<div id="slideTimer"></div>
+				</div>
 				<div id="netStatus"></div>
 			</div>
 		</div>
 
 		<script type="text/javascript">
 			var FALLBACK_CONFIG = {
-				pollIntervalMs: 10000,
+				pollIntervalMs: 8000,
 				ticksPerCoin: 3,
+				slideDurationSec: null,
+				blockBreakersEnabled: true,
+				blockBreakersTicks: 2,
+				blockRewardBtc: 3.125,
 				coins: [
-					{ symbol: "BTCUSDT", label: "BTC", basePrice: 1, logo: "", fallbackLogo: "", enabled: true }
+					{ symbol: "BTCUSDT", label: "BTC", basePrice: 25854.82, slideDurationSec: null, logo: "", fallbackLogo: "", enabled: true }
 				]
 			};
 
@@ -288,6 +404,8 @@
 			var initialAnimation = defaultIfNull(getPref('animation'), true);
 			var colorAnimation = defaultIfNull(getPref('colorAnimation'), true);
 			var burnInShift = defaultIfNull(getPref('burnInShift'), true);
+			var blockBreakersEnabled = defaultIfNull(getPref('blockBreakersEnabled'), true);
+			var blockBreakersTicks = Math.max(1, parseInt(defaultIfNull(getPref('blockBreakersTicks'), 2), 10) || 2);
 			var size = getPref('size') || 100;
 			var initialFontWeight = getPref('fontWeight') || '500';
 			var initialFont = getPref('font') || 'Nunito';
@@ -297,22 +415,554 @@
 			var s = $("#s");
 			var tEl = $("#t");
 			var profitEl = $("#profittxt");
+			var slideTimerEl = $("#slideTimer");
 			var netStatusEl = $("#netStatus");
 			var runePrefixEl = $("#runePrefix");
 			var runeDecimalsEl = $("#runeDecimals");
+			var bbSlideEl = $("#blockBreakersSlide");
 			var activeConfig = FALLBACK_CONFIG;
 			var activeCoins = [];
 			var coinIndex = 0;
+			var isBlockBreakersSlide = false;
 			var lastRenderedCoinKey = null;
-			var ticksShownForCurrentCoin = 0;
+			var ticksShownForCurrentItem = 0;
 			var price = 0;
+			var btcPrice = 0;
 			var percentage = 0;
 			var pollTimer = null;
+			var slideAdvanceTimer = null;
+			var slideEndsAt = 0;
+			var timerTickInterval = null;
 			var colorResetTimer = null;
 			var lastAppliedFormat = null;
 			var wakeLockSentinel = null;
 			var shiftIndex = 0;
 
+			// --- JSON-driven Slide Duration & Countdown ---
+			function getCurrentSlideDurationMs() {
+				var pollMs = activeConfig.pollIntervalMs || 8000;
+				var ticksNeeded = activeConfig.ticksPerCoin || 3;
+
+				if (isBlockBreakersSlide) {
+					if (typeof activeConfig.blockBreakersDurationSec === 'number' && activeConfig.blockBreakersDurationSec > 0) {
+						return activeConfig.blockBreakersDurationSec * 1000;
+					}
+					return blockBreakersTicks * pollMs;
+				}
+
+				if (typeof activeConfig.slideDurationSec === 'number' && activeConfig.slideDurationSec > 0) {
+					return activeConfig.slideDurationSec * 1000;
+				}
+
+				var coin = getCurrentCoin();
+				if (coin && typeof coin.slideDurationSec === 'number' && coin.slideDurationSec > 0) {
+					return coin.slideDurationSec * 1000;
+				}
+
+				return ticksNeeded * pollMs;
+			}
+
+			function startSlideDurationTimer() {
+				if (slideAdvanceTimer) {
+					clearTimeout(slideAdvanceTimer);
+					slideAdvanceTimer = null;
+				}
+				if (activeCoins.length <= 1 && !isBlockBreakersSlide) {
+					slideEndsAt = 0;
+					updateSlideTimerDisplay();
+					return;
+				}
+				var durationMs = getCurrentSlideDurationMs();
+				slideEndsAt = Date.now() + durationMs;
+				slideAdvanceTimer = setTimeout(function() {
+					transitionToNextSlide();
+				}, durationMs);
+				updateSlideTimerDisplay();
+			}
+
+			function updateSlideTimerDisplay() {
+				if (isBlockBreakersSlide || activeCoins.length <= 1 || !slideEndsAt) {
+					slideTimerEl.text("");
+					return;
+				}
+				var remainingMs = Math.max(0, slideEndsAt - Date.now());
+				var sec = Math.ceil(remainingMs / 1000);
+				slideTimerEl.text("• " + sec + "s");
+			}
+
+			function startSlideTimerInterval() {
+				if (timerTickInterval) {
+					clearInterval(timerTickInterval);
+				}
+				updateSlideTimerDisplay();
+				timerTickInterval = setInterval(updateSlideTimerDisplay, 250);
+			}
+
+			// --- Block Breakers Canvas State ---
+			var bbCanvas = document.getElementById("sceneCanvas");
+			var bbCtx = bbCanvas.getContext("2d");
+			var bbShares = 14876;
+			var bbBestDiffText = "13.34 M";
+			var bbCrackStage = 1;
+			var bbShakeEnergy = 0;
+			var bbFlashAlpha = 0;
+			var bbSparks = [];
+			var bbCoins = [];
+			var bbRafId = null;
+			var bbLastFrameTime = 0;
+
+			function createSwingState(initialDelayMs) {
+				return {
+					phase: "idle",
+					timer: 0,
+					duration: initialDelayMs,
+					windupAngle: -0.95,
+					hitAngle: -0.22,
+					currentAngle: -0.22,
+					didHit: false
+				};
+			}
+
+			var leftSwing = createSwingState(250);
+			var rightSwing = createSwingState(750);
+
+			function resizeBlockBreakersCanvas() {
+				var rect = bbCanvas.getBoundingClientRect();
+				if (!rect.width || !rect.height) return;
+				var dpr = Math.min(window.devicePixelRatio || 1, 2);
+				bbCanvas.width = Math.max(1, Math.floor(rect.width * dpr));
+				bbCanvas.height = Math.max(1, Math.floor(rect.height * dpr));
+				bbCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+			}
+
+			function updateBlockBreakersMetrics() {
+				var rewardBtc = activeConfig.blockRewardBtc || 3.125;
+				$("#bbRewardLabel").text("BLOCK REWARD (" + rewardBtc + " BTC)");
+				if (btcPrice > 0) {
+					var usdReward = Math.round(btcPrice * rewardBtc);
+					$("#bbRewardUsd").text("$" + usdReward.toLocaleString("en-US"));
+				}
+				$("#bbBestDiffVal").text(bbBestDiffText);
+				$("#bbSharesCount").text(bbShares.toLocaleString("en-US"));
+			}
+
+			function easeOutCubic(t) {
+				return 1 - Math.pow(1 - t, 3);
+			}
+
+			function easeInQuad(t) {
+				return t * t;
+			}
+
+			function spawnSparks(x, y, dirX) {
+				for (var i = 0; i < 16; i++) {
+					var spread = (Math.random() - 0.5) * 1.4;
+					var speed = 1.8 + Math.random() * 4.5;
+					bbSparks.push({
+						x: x,
+						y: y,
+						vx: dirX * speed + Math.cos(spread) * 1.6,
+						vy: -1.5 - Math.random() * 3.5 + Math.sin(spread) * 2.2,
+						life: 1,
+						decay: 0.035 + Math.random() * 0.03,
+						size: 2.2 + Math.random() * 2.5
+					});
+				}
+			}
+
+			function spawnCoins(x, y, dirX) {
+				var count = 3 + Math.floor(Math.random() * 3);
+				for (var i = 0; i < count; i++) {
+					bbCoins.push({
+						x: x + (Math.random() - 0.5) * 10,
+						y: y + (Math.random() - 0.5) * 8,
+						vx: (Math.random() - 0.5) * 5.2 + dirX * (0.8 + Math.random() * 1.8),
+						vy: -4.2 - Math.random() * 4.2,
+						radius: 8 + Math.random() * 4,
+						rot: Math.random() * Math.PI * 2,
+						vRot: (Math.random() - 0.5) * 0.25,
+						spinPhase: Math.random() * Math.PI * 2,
+						vSpin: 0.16 + Math.random() * 0.14,
+						life: 1,
+						decay: 0.014 + Math.random() * 0.008
+					});
+				}
+			}
+
+			function registerBlockHit(side, hitX, hitY) {
+				var dirX = side === "left" ? 1 : -1;
+				bbShakeEnergy = Math.min(1, bbShakeEnergy + 0.65);
+				bbFlashAlpha = 0.45;
+				spawnSparks(hitX, hitY, dirX);
+				spawnCoins(hitX, hitY, dirX);
+
+				bbCrackStage = (bbCrackStage % 5) + 1;
+				bbShares += 1;
+				$("#bbSharesCount").text(bbShares.toLocaleString("en-US"));
+			}
+
+			function scheduleNextWindup(st, presetWindup) {
+				st.phase = "windup";
+				st.timer = 0;
+				st.duration = 250 + Math.random() * 250;
+				st.windupAngle = presetWindup !== undefined ? presetWindup : (-0.82 - Math.random() * 0.32);
+				st.didHit = false;
+			}
+
+			function stepSwing(st, dt, side, hitX, hitY) {
+				st.timer += dt;
+				var p = Math.min(1, st.timer / Math.max(1, st.duration));
+
+				if (st.phase === "idle") {
+					st.currentAngle = st.hitAngle;
+					if (st.timer >= st.duration) {
+						scheduleNextWindup(st);
+					}
+				} else if (st.phase === "windup") {
+					st.currentAngle = st.hitAngle + (st.windupAngle - st.hitAngle) * easeOutCubic(p);
+					if (p >= 1) {
+						st.phase = "strike";
+						st.timer = 0;
+						st.duration = 110 + Math.random() * 65;
+					}
+				} else if (st.phase === "strike") {
+					st.currentAngle = st.windupAngle + (st.hitAngle - st.windupAngle) * easeInQuad(p);
+					if (p >= 1) {
+						st.phase = "hold";
+						st.timer = 0;
+						st.duration = 140 + Math.random() * 110;
+						st.currentAngle = st.hitAngle;
+						if (!st.didHit) {
+							st.didHit = true;
+							registerBlockHit(side, hitX, hitY);
+						}
+					}
+				} else if (st.phase === "hold") {
+					st.currentAngle = st.hitAngle;
+					if (p >= 1) {
+						st.phase = "recover";
+						st.timer = 0;
+						st.duration = 220 + Math.random() * 160;
+					}
+				} else if (st.phase === "recover") {
+					var restAngle = -0.35 - Math.random() * 0.22;
+					st.currentAngle = st.hitAngle + (restAngle - st.hitAngle) * easeOutCubic(p);
+					if (p >= 1) {
+						st.phase = "idle";
+						st.timer = 0;
+						st.duration = 350 + Math.random() * 950;
+					}
+				}
+
+				return st.currentAngle;
+			}
+
+			function drawCoin(c) {
+				var scaleX = Math.max(0.22, Math.abs(Math.cos(c.spinPhase)));
+				bbCtx.save();
+				bbCtx.globalAlpha = Math.max(0, Math.min(1, c.life));
+				bbCtx.translate(c.x, c.y);
+				bbCtx.rotate(c.rot);
+				bbCtx.scale(scaleX, 1);
+
+				var grad = bbCtx.createRadialGradient(-c.radius * 0.25, -c.radius * 0.25, 1, 0, 0, c.radius);
+				grad.addColorStop(0, "#ffe58f");
+				grad.addColorStop(0.6, "#f7931a");
+				grad.addColorStop(1, "#9a4a00");
+
+				bbCtx.fillStyle = grad;
+				bbCtx.strokeStyle = "#fff1b8";
+				bbCtx.lineWidth = 1.4;
+				bbCtx.beginPath();
+				bbCtx.arc(0, 0, c.radius, 0, Math.PI * 2);
+				bbCtx.fill();
+				bbCtx.stroke();
+
+				bbCtx.fillStyle = "#fffdf5";
+				bbCtx.font = "900 " + Math.max(9, Math.round(c.radius * 1.15)) + "px Nunito, sans-serif";
+				bbCtx.textAlign = "center";
+				bbCtx.textBaseline = "middle";
+				bbCtx.fillText("₿", 0, 0.5);
+
+				bbCtx.restore();
+			}
+
+			function drawMiner(cx, baseY, side, hammerAngle, shaftLen) {
+				var dir = side === "left" ? 1 : -1;
+				var lean = -hammerAngle * 0.07 * dir;
+
+				bbCtx.save();
+				bbCtx.translate(cx, baseY);
+				bbCtx.rotate(lean);
+
+				var glow = bbCtx.createRadialGradient(0, -55, 8, 0, -55, 78);
+				glow.addColorStop(0, side === "left" ? "rgba(59, 130, 246, 0.22)" : "rgba(16, 185, 129, 0.22)");
+				glow.addColorStop(1, "rgba(0, 0, 0, 0)");
+				bbCtx.fillStyle = glow;
+				bbCtx.beginPath();
+				bbCtx.arc(0, -55, 78, 0, Math.PI * 2);
+				bbCtx.fill();
+
+				var bodyGrad = bbCtx.createLinearGradient(-24, -66, 24, 0);
+				if (side === "left") {
+					bodyGrad.addColorStop(0, "#3b82f6");
+					bodyGrad.addColorStop(1, "#172554");
+				} else {
+					bodyGrad.addColorStop(0, "#10b981");
+					bodyGrad.addColorStop(1, "#064e3b");
+				}
+				bbCtx.fillStyle = bodyGrad;
+				bbCtx.beginPath();
+				bbCtx.roundRect(-22, -64, 44, 62, 12);
+				bbCtx.fill();
+
+				bbCtx.fillStyle = "rgba(255, 220, 120, 0.55)";
+				bbCtx.fillRect(-20, -34, 40, 5);
+
+				var headGrad = bbCtx.createRadialGradient(-5, -88, 3, 0, -84, 24);
+				headGrad.addColorStop(0, "#f5cba7");
+				headGrad.addColorStop(1, "#a46d49");
+				bbCtx.fillStyle = headGrad;
+				bbCtx.beginPath();
+				bbCtx.arc(0, -84, 20, 0, Math.PI * 2);
+				bbCtx.fill();
+
+				var helmGrad = bbCtx.createLinearGradient(-24, -114, 24, -90);
+				helmGrad.addColorStop(0, "#ffb347");
+				helmGrad.addColorStop(1, "#b45309");
+				bbCtx.fillStyle = helmGrad;
+				bbCtx.beginPath();
+				bbCtx.arc(0, -90, 22, Math.PI, 0);
+				bbCtx.lineTo(25, -88);
+				bbCtx.lineTo(-25, -88);
+				bbCtx.closePath();
+				bbCtx.fill();
+
+				bbCtx.fillStyle = "#fff5b8";
+				bbCtx.beginPath();
+				bbCtx.arc(dir * 12, -94, 5, 0, Math.PI * 2);
+				bbCtx.fill();
+
+				bbCtx.save();
+				bbCtx.translate(dir * 14, -48);
+				bbCtx.rotate(hammerAngle * dir);
+
+				bbCtx.strokeStyle = "#854d0e";
+				bbCtx.lineWidth = 6;
+				bbCtx.lineCap = "round";
+				bbCtx.beginPath();
+				bbCtx.moveTo(0, 0);
+				bbCtx.lineTo(dir * shaftLen, -14);
+				bbCtx.stroke();
+
+				bbCtx.save();
+				bbCtx.translate(dir * (shaftLen + 4), -14);
+				bbCtx.rotate(dir * 0.25);
+				var steelGrad = bbCtx.createLinearGradient(-14, -10, 14, 10);
+				steelGrad.addColorStop(0, "#f1f5f9");
+				steelGrad.addColorStop(0.5, "#64748b");
+				steelGrad.addColorStop(1, "#1e293b");
+				bbCtx.fillStyle = steelGrad;
+				bbCtx.beginPath();
+				bbCtx.roundRect(-8, -16, 17, 32, 4);
+				bbCtx.fill();
+				bbCtx.restore();
+
+				bbCtx.restore();
+				bbCtx.restore();
+			}
+
+			function drawBlock(cx, cy, size) {
+				var shakeX = (Math.random() - 0.5) * bbShakeEnergy * 10;
+				var shakeY = (Math.random() - 0.5) * bbShakeEnergy * 10;
+				var half = size / 2;
+
+				bbCtx.save();
+				bbCtx.translate(cx + shakeX, cy + shakeY);
+
+				var aura = bbCtx.createRadialGradient(0, 0, half * 0.4, 0, 0, half * 1.45);
+				aura.addColorStop(0, "rgba(247, 147, 26, 0.32)");
+				aura.addColorStop(1, "rgba(247, 147, 26, 0)");
+				bbCtx.fillStyle = aura;
+				bbCtx.beginPath();
+				bbCtx.arc(0, 0, half * 1.45, 0, Math.PI * 2);
+				bbCtx.fill();
+
+				var blockGrad = bbCtx.createLinearGradient(-half, -half, half, half);
+				blockGrad.addColorStop(0, "#ffd166");
+				blockGrad.addColorStop(0.45, "#f7931a");
+				blockGrad.addColorStop(1, "#7c3f00");
+
+				bbCtx.fillStyle = blockGrad;
+				bbCtx.strokeStyle = "rgba(255, 240, 190, 0.45)";
+				bbCtx.lineWidth = 2;
+				bbCtx.beginPath();
+				bbCtx.roundRect(-half, -half, size, size, 18);
+				bbCtx.fill();
+				bbCtx.stroke();
+
+				bbCtx.fillStyle = "rgba(255, 252, 240, 0.92)";
+				bbCtx.font = "900 " + Math.round(size * 0.54) + "px Nunito, sans-serif";
+				bbCtx.textAlign = "center";
+				bbCtx.textBaseline = "middle";
+				bbCtx.fillText("₿", 0, 3);
+
+				var cracks = [
+					[[-half + 4, -half + 24], [-half + 32, -half + 44], [-half + 22, -10], [-14, 6]],
+					[[half - 4, -half + 18], [half - 34, -half + 46], [half - 24, -6], [16, 12]],
+					[[-14, 6], [-26, 38], [-12, half - 4]],
+					[[16, 12], [28, 42], [14, half - 4]],
+					[[-half + 10, half - 22], [0, 26], [half - 12, half - 26]]
+				];
+
+				bbCtx.lineCap = "round";
+				bbCtx.lineJoin = "round";
+				for (var i = 0; i < bbCrackStage && i < cracks.length; i++) {
+					var pts = cracks[i];
+					bbCtx.strokeStyle = "rgba(22, 10, 0, 0.88)";
+					bbCtx.lineWidth = 3.2;
+					bbCtx.beginPath();
+					for (var p = 0; p < pts.length; p++) {
+						if (p === 0) bbCtx.moveTo(pts[p][0], pts[p][1]);
+						else bbCtx.lineTo(pts[p][0], pts[p][1]);
+					}
+					bbCtx.stroke();
+
+					bbCtx.strokeStyle = "rgba(255, 235, 180, 0.35)";
+					bbCtx.lineWidth = 1.2;
+					bbCtx.stroke();
+				}
+
+				if (bbFlashAlpha > 0.01) {
+					bbCtx.fillStyle = "rgba(255, 248, 210, " + bbFlashAlpha.toFixed(3) + ")";
+					bbCtx.beginPath();
+					bbCtx.roundRect(-half, -half, size, size, 18);
+					bbCtx.fill();
+				}
+
+				bbCtx.restore();
+			}
+
+			function renderBlockBreakers(now) {
+				if (!isBlockBreakersSlide) {
+					bbRafId = null;
+					return;
+				}
+
+				var dt = Math.min(50, now - (bbLastFrameTime || now));
+				bbLastFrameTime = now;
+
+				var rect = bbCanvas.getBoundingClientRect();
+				var w = rect.width;
+				var h = rect.height;
+
+				if (w > 0 && h > 0) {
+					bbCtx.clearRect(0, 0, w, h);
+
+					var cx = w / 2;
+					var cy = h * 0.54;
+					var blockSize = Math.min(w * 0.24, h * 0.58, 175);
+					var halfBlock = blockSize / 2;
+					var spread = Math.max(halfBlock + 74, w * 0.23);
+
+					var cornerLeftX = cx - halfBlock + 6;
+					var cornerRightX = cx + halfBlock - 6;
+					var cornerTopY = cy - halfBlock + 10;
+
+					var minerLeftX = cx - spread;
+					var minerTopY = cy + blockSize * 0.42;
+					var pivotOffsetX = 14;
+					var pivotOffsetY = -48;
+					var dx = (cornerLeftX - (minerLeftX + pivotOffsetX));
+					var dy = (cornerTopY - (minerTopY + pivotOffsetY));
+					var shaftLen = Math.max(58, Math.hypot(dx, dy) - 8);
+
+					var leftAngle = stepSwing(leftSwing, dt, "left", cornerLeftX, cornerTopY);
+					var rightAngle = stepSwing(rightSwing, dt, "right", cornerRightX, cornerTopY);
+
+					drawBlock(cx, cy, blockSize);
+					drawMiner(cx - spread, minerTopY, "left", leftAngle, shaftLen);
+					drawMiner(cx + spread, minerTopY, "right", rightAngle, shaftLen);
+
+					for (var cIdx = bbCoins.length - 1; cIdx >= 0; cIdx--) {
+						var c = bbCoins[cIdx];
+						c.x += c.vx;
+						c.y += c.vy;
+						c.vy += 0.22;
+						c.rot += c.vRot;
+						c.spinPhase += c.vSpin;
+						c.life -= c.decay;
+
+						if (c.life <= 0) {
+							bbCoins.splice(cIdx, 1);
+							continue;
+						}
+						drawCoin(c);
+					}
+
+					for (var i = bbSparks.length - 1; i >= 0; i--) {
+						var sp = bbSparks[i];
+						sp.x += sp.vx;
+						sp.y += sp.vy;
+						sp.vy += 0.14;
+						sp.life -= sp.decay;
+
+						if (sp.life <= 0) {
+							bbSparks.splice(i, 1);
+							continue;
+						}
+
+						bbCtx.fillStyle = "rgba(255, 214, 102, " + sp.life.toFixed(3) + ")";
+						bbCtx.beginPath();
+						bbCtx.arc(sp.x, sp.y, sp.size, 0, Math.PI * 2);
+						bbCtx.fill();
+					}
+				}
+
+				bbShakeEnergy *= 0.88;
+				bbFlashAlpha *= 0.84;
+
+				bbRafId = requestAnimationFrame(renderBlockBreakers);
+			}
+
+			function startBlockBreakersLoop() {
+				resizeBlockBreakersCanvas();
+				updateBlockBreakersMetrics();
+				bbLastFrameTime = performance.now();
+				if (!bbRafId) {
+					bbRafId = requestAnimationFrame(renderBlockBreakers);
+				}
+			}
+
+			function stopBlockBreakersLoop() {
+				if (bbRafId) {
+					cancelAnimationFrame(bbRafId);
+					bbRafId = null;
+				}
+				bbSparks.length = 0;
+				bbCoins.length = 0;
+				bbShakeEnergy = 0;
+				bbFlashAlpha = 0;
+			}
+
+			function syncSlideVisibility() {
+				if (isBlockBreakersSlide) {
+					p.hide();
+					$("#curSelect").hide();
+					slideTimerEl.text("");
+					bbSlideEl.css("display", "flex");
+					startBlockBreakersLoop();
+				} else {
+					stopBlockBreakersLoop();
+					bbSlideEl.hide();
+					p.show();
+					$("#curSelect").css("display", "flex");
+					updateSlideTimerDisplay();
+					sf();
+				}
+			}
+
+			// --- Odometer & Ticker ---
 			var odometer = new Odometer({
 				el: document.getElementById('t'),
 				value: 0,
@@ -426,6 +1076,8 @@
 					document.getElementById("p").style.setProperty("--shift-y", "0px");
 					document.getElementById("curSelect").style.setProperty("--shift-x", "0px");
 					document.getElementById("curSelect").style.setProperty("--shift-y", "0px");
+					document.getElementById("blockBreakersSlide").style.setProperty("--shift-x", "0px");
+					document.getElementById("blockBreakersSlide").style.setProperty("--shift-y", "0px");
 					return;
 				}
 				shiftIndex = (shiftIndex + 1) % offsets.length;
@@ -434,6 +1086,8 @@
 				document.getElementById("p").style.setProperty("--shift-y", pair[1] + "px");
 				document.getElementById("curSelect").style.setProperty("--shift-x", (-pair[0]) + "px");
 				document.getElementById("curSelect").style.setProperty("--shift-y", (-pair[1]) + "px");
+				document.getElementById("blockBreakersSlide").style.setProperty("--shift-x", pair[0] + "px");
+				document.getElementById("blockBreakersSlide").style.setProperty("--shift-y", pair[1] + "px");
 			}
 
 			function requestWakeLock() {
@@ -498,6 +1152,7 @@
 						symbol: coin.symbol,
 						label: coin.label || coin.symbol,
 						basePrice: typeof ov.basePrice === 'number' && ov.basePrice > 0 ? ov.basePrice : coin.basePrice,
+						slideDurationSec: typeof coin.slideDurationSec === 'number' && coin.slideDurationSec > 0 ? coin.slideDurationSec : null,
 						logo: coin.logo || "",
 						fallbackLogo: coin.fallbackLogo || "",
 						enabled: typeof ov.enabled === 'boolean' ? ov.enabled : (coin.enabled !== false)
@@ -510,9 +1165,14 @@
 				if (coinIndex >= activeCoins.length) {
 					coinIndex = 0;
 				}
-				ticksShownForCurrentCoin = 0;
+				ticksShownForCurrentItem = 0;
+				if (!blockBreakersEnabled && isBlockBreakersSlide) {
+					isBlockBreakersSlide = false;
+					syncSlideVisibility();
+				}
 				renderCoinsForm(mergedCoins);
 				applyCoinVisuals(getCurrentCoin(), Boolean(forceVisuals));
+				startSlideDurationTimer();
 			}
 
 			function renderCoinsForm(coinsList) {
@@ -554,6 +1214,8 @@
 				});
 				localStorage.setItem('coinOverrides', JSON.stringify(overrides));
 				coinIndex = 0;
+				isBlockBreakersSlide = false;
+				syncSlideVisibility();
 				applyOverrides(activeConfig, true);
 				np();
 			}
@@ -561,6 +1223,8 @@
 			function resetCoinOverrides() {
 				localStorage.removeItem('coinOverrides');
 				coinIndex = 0;
+				isBlockBreakersSlide = false;
+				syncSlideVisibility();
 				applyOverrides(activeConfig, true);
 				np();
 			}
@@ -580,13 +1244,66 @@
 					});
 			}
 
+			function transitionToNextSlide() {
+				ticksShownForCurrentItem = 0;
+
+				if (isBlockBreakersSlide) {
+					isBlockBreakersSlide = false;
+					coinIndex = 0;
+					syncSlideVisibility();
+					applyBurnInShift();
+					applyCoinVisuals(getCurrentCoin(), true);
+					startSlideDurationTimer();
+					scheduleNextPoll(50);
+					return;
+				}
+
+				var nextIdx = coinIndex + 1;
+				if (nextIdx >= activeCoins.length) {
+					if (blockBreakersEnabled) {
+						isBlockBreakersSlide = true;
+						updateBlockBreakersMetrics();
+						syncSlideVisibility();
+						applyBurnInShift();
+						startSlideDurationTimer();
+					} else {
+						coinIndex = 0;
+						syncSlideVisibility();
+						applyBurnInShift();
+						applyCoinVisuals(getCurrentCoin(), true);
+						startSlideDurationTimer();
+						scheduleNextPoll(50);
+					}
+				} else {
+					coinIndex = nextIdx;
+					syncSlideVisibility();
+					applyBurnInShift();
+					applyCoinVisuals(getCurrentCoin(), true);
+					startSlideDurationTimer();
+					scheduleNextPoll(50);
+				}
+			}
+
 			function np() {
 				if (pollTimer) {
 					clearTimeout(pollTimer);
+					pollTimer = null;
+				}
+
+				if (isBlockBreakersSlide) {
+					updateBlockBreakersMetrics();
+					ticksShownForCurrentItem += 1;
+					if (ticksShownForCurrentItem >= blockBreakersTicks) {
+						transitionToNextSlide();
+						return;
+					}
+					scheduleNextPoll(activeConfig.pollIntervalMs || 8000);
+					return;
 				}
 
 				var coin = getCurrentCoin();
 				applyCoinVisuals(coin, false);
+				updateSlideTimerDisplay();
 
 				fetchTickerWithTimeout(coin.symbol, 7000)
 					.then(function(data) {
@@ -595,6 +1312,9 @@
 						var parsedPrice = parseFloat(data.lastPrice);
 						if (isNaN(parsedPrice)) return;
 						price = parsedPrice;
+						if (coin.symbol === "BTCUSDT") {
+							btcPrice = price;
+						}
 
 						var nextProfitText;
 						if (coin.basePrice && coin.basePrice > 0) {
@@ -629,14 +1349,9 @@
 						netStatusEl.text("Retry pending...");
 					})
 					.finally(function() {
-						ticksShownForCurrentCoin += 1;
-						var ticksNeeded = activeConfig.ticksPerCoin || 3;
-						if (ticksShownForCurrentCoin >= ticksNeeded) {
-							ticksShownForCurrentCoin = 0;
-							coinIndex = (coinIndex + 1) % activeCoins.length;
-							applyBurnInShift();
+						if (!pollTimer) {
+							scheduleNextPoll(activeConfig.pollIntervalMs || 8000);
 						}
-						scheduleNextPoll(activeConfig.pollIntervalMs || 10000);
 					});
 			}
 
@@ -667,7 +1382,10 @@
 					$(".exit-fs").hide(0);
 					$(".enter-fs").show(0);
 				}
-				setTimeout(sf, 100);
+				setTimeout(function() {
+					sf();
+					if (isBlockBreakersSlide) resizeBlockBreakersCanvas();
+				}, 100);
 			}
 
 			var fontWeights = {
@@ -700,6 +1418,8 @@
 				$("#animationInput").prop("checked", initialAnimation);
 				$("#colorAnimationInput").prop("checked", colorAnimation);
 				$("#burnInShiftInput").prop("checked", burnInShift);
+				$("#blockBreakersEnabledInput").prop("checked", blockBreakersEnabled);
+				$("#blockBreakersTicksInput").val(blockBreakersTicks);
 				$("#showCentsInput").prop("checked", showCents);
 				$("#sizeInput").val(size); $("#sizeVal").text(size);
 				$("#fontWeightInput").val(initialFontWeight); $("#fontWeightVal").text(fontWeights[initialFontWeight]);
@@ -715,15 +1435,28 @@
 				document.addEventListener('visibilitychange', function() {
 					if (document.visibilityState === "visible") {
 						requestWakeLock();
+						if (isBlockBreakersSlide) startBlockBreakersLoop();
+						startSlideDurationTimer();
 						np();
+					} else {
+						stopBlockBreakersLoop();
 					}
 				});
 
-				window.addEventListener('resize', sf);
-				window.addEventListener('orientationchange', function() { setTimeout(sf, 150); });
+				window.addEventListener('resize', function() {
+					sf();
+					if (isBlockBreakersSlide) resizeBlockBreakersCanvas();
+				});
+				window.addEventListener('orientationchange', function() {
+					setTimeout(function() {
+						sf();
+						if (isBlockBreakersSlide) resizeBlockBreakersCanvas();
+					}, 150);
+				});
 				sf();
 				applyBurnInShift();
 				requestWakeLock();
+				startSlideTimerInterval();
 
 				activateControls();
 				document.body.addEventListener('click', activateControls);
@@ -736,6 +1469,14 @@
 						activeConfig = Object.assign({}, FALLBACK_CONFIG, cfg, {
 							coins: Array.isArray(cfg.coins) && cfg.coins.length ? cfg.coins : FALLBACK_CONFIG.coins
 						});
+						if (getPref('blockBreakersEnabled') == null && typeof cfg.blockBreakersEnabled === 'boolean') {
+							blockBreakersEnabled = cfg.blockBreakersEnabled;
+							$("#blockBreakersEnabledInput").prop("checked", blockBreakersEnabled);
+						}
+						if (getPref('blockBreakersTicks') == null && typeof cfg.blockBreakersTicks === 'number') {
+							blockBreakersTicks = Math.max(1, cfg.blockBreakersTicks);
+							$("#blockBreakersTicksInput").val(blockBreakersTicks);
+						}
 					})
 					.catch(function() {
 						activeConfig = FALLBACK_CONFIG;
